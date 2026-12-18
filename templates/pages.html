@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Multi-Page Complex Report</title>
+    <style>
+        /* Page Setup & Running Headers/Footers */
+        @page {
+            size: A4;
+            margin: 25mm 18mm 25mm 18mm;
+            
+            @top-left {
+                content: "ENTERPRISE ANALYTICS REPORT";
+                font-family: 'Helvetica Neue', Arial, sans-serif;
+                font-size: 8pt;
+                font-weight: bold;
+                color: #64748b;
+                letter-spacing: 1px;
+            }
+            @top-right {
+                content: "CONFIDENTIAL // 2026";
+                font-family: 'Helvetica Neue', Arial, sans-serif;
+                font-size: 8pt;
+                color: #94a3b8;
+            }
+            @bottom-left {
+                content: "Generated via Flask & WeasyPrint";
+                font-family: 'Helvetica Neue', Arial, sans-serif;
+                font-size: 8pt;
+                color: #64748b;
+            }
+            @bottom-right {
+                content: "Page " counter(page) " of " counter(pages);
+                font-family: 'Helvetica Neue', Arial, sans-serif;
+                font-size: 8pt;
+                font-weight: bold;
+                color: #334155;
+            }
+        }
+
+        /* Cover Page Setup (Suppress running headers/footers on page 1) */
+        @page :first {
+            margin: 0;
+            @top-left { content: none; }
+            @top-right { content: none; }
+            @bottom-left { content: none; }
+            @bottom-right { content: none; }
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+            color: #1e293b;
+            line-height: 1.5;
+            margin: 0;
+            padding: 0;
+            font-size: 10pt;
+        }
+
+        /* Cover Page Styling (Full Bleed Flexbox) */
+        .cover-page {
+            height: 297mm;
+            width: 210mm;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            color: white;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 30mm 25mm;
+            page-break-after: always;
+        }
+
+        .cover-badge {
+            display: inline-block;
+            background-color: #3b82f6;
+            color: white;
+            padding: 6px 14px;
+            border-radius: 4px;
+            font-size: 9pt;
+            font-weight: bold;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            align-self: flex-start;
+        }
+
+        .cover-title {
+            font-size: 36pt;
+            font-weight: 800;
+            line-height: 1.15;
+            margin: 20px 0;
+            letter-spacing: -0.5px;
+        }
+
+        .cover-subtitle {
+            font-size: 14pt;
+            color: #94a3b8;
+            font-weight: 300;
+            max-width: 80%;
+        }
+
+        .cover-footer {
+            display: flex;
+            justify-content: space-between;
+            border-top: 1px solid #334155;
+            padding-top: 20px;
+            font-size: 9pt;
+            color: #cbd5e1;
+        }
+
+        /* Section Headings */
+        h1 {
+            font-size: 20pt;
+            color: #0f172a;
+            border-bottom: 2px solid #3b82f6;
+            padding-bottom: 6px;
+            margin-top: 0;
+            margin-bottom: 16px;
+        }
+
+        h2 {
+            font-size: 13pt;
+            color: #1e293b;
+            margin-top: 24px;
+            margin-bottom: 10px;
+        }
+
+        /* Flexbox KPI Cards */
+        .kpi-container {
+            display: flex;
+            justify-content: space-between;
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .kpi-card {
+            flex: 1;
+            background-color: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-left: 4px solid #3b82f6;
+            border-radius: 6px;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .kpi-label {
+            font-size: 8.5pt;
+            text-transform: uppercase;
+            color: #64748b;
+            font-weight: bold;
+        }
+
+        .kpi-value {
+            font-size: 20pt;
+            font-weight: 800;
+            color: #0f172a;
+            margin: 6px 0;
+        }
+
+        .kpi-trend {
+            font-size: 8.5pt;
+            color: #10b981;
+            font-weight: bold;
+        }
+
+        /* Two-Column Flex Layout */
+        .flex-two-col {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .flex-col {
+            flex: 1;
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            padding: 15px;
+        }
+
+        /* CSS Grid Feature Showcase */
+        .grid-showcase {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            margin-top: 15px;
+        }
+
+        .grid-item {
+            background-color: #f1f5f9;
+            padding: 12px;
+            border-radius: 4px;
+            border-top: 3px solid #0f172a;
+        }
+
+        /* Tables (With automatic repeating headers across page breaks) */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+            font-size: 9pt;
+        }
+
+        thead {
+            display: table-header-group;
+        }
+
+        tr {
+            break-inside: avoid;
+        }
+
+        th {
+            background-color: #0f172a;
+            color: white;
+            text-align: left;
+            padding: 10px 12px;
+            font-weight: 600;
+        }
+
+        td {
+            padding: 9px 12px;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        tbody tr:nth-child(even) {
+            background-color: #f8fafc;
+        }
+
+        .status-badge {
+            padding: 3px 8px;
+            border-radius: 12px;
+            font-size: 7.5pt;
+            font-weight: bold;
+        }
+
+        .status-ok { background: #dcfce7; color: #166534; }
+        .status-warn { background: #fef9c3; color: #854d0e; }
+
+        /* Page Break Utilities */
+        .page-break {
+            page-break-before: always;
+        }
+
+        .avoid-break {
+            break-inside: avoid;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- PAGE 1: FULL-BLEED COVER PAGE -->
+    <div class="cover-page">
+        <div class="cover-badge">Annual Infrastructure Audit</div>
+        <div>
+            <div class="cover-title">System Performance &amp; Architecture Review</div>
+            <div class="cover-subtitle">Comprehensive analysis of server throughput, CSS layout rendering, and multi-region latency metrics.</div>
+        </div>
+        <div class="cover-footer">
+            <div><strong>Prepared By:</strong> Engineering Systems Group</div>
+            <div><strong>Date:</strong> December 2026</div>
+            <div><strong>Doc ID:</strong> #RPT-2026-884</div>
+        </div>
+    </div>
+
+    <!-- PAGE 2: EXECUTIVE SUMMARY (FLEXBOX & GRID) -->
+    <h1>1. Executive Overview</h1>
+    <p>This document tests complex CSS capabilities inside WeasyPrint, including nested Flexbox containers, CSS Grid layouts, gradients, border-radius properties, and automated pagination rules.</p>
+
+    <div class="kpi-container avoid-break">
+        <div class="kpi-card">
+            <span class="kpi-label">Total Throughput</span>
+            <span class="kpi-value">1.48M</span>
+            <span class="kpi-trend">+14.2% vs last quarter</span>
+        </div>
+        <div class="kpi-card" style="border-left-color: #10b981;">
+            <span class="kpi-label">System Uptime</span>
+            <span class="kpi-value">99.99%</span>
+            <span class="kpi-trend">Exceeds SLA target</span>
+        </div>
+        <div class="kpi-card" style="border-left-color: #8b5cf6;">
+            <span class="kpi-label">Avg Render Time</span>
+            <span class="kpi-value">142ms</span>
+            <span class="kpi-trend">-28ms optimization</span>
+        </div>
+    </div>
+
+    <h2>Regional Deployment Breakdown (Flexbox Two-Column)</h2>
+    <div class="flex-two-col avoid-break">
+        <div class="flex-col">
+            <h3 style="margin-top:0; color:#3b82f6;">Europe (EU-West)</h3>
+            <p>Primary compute clusters operating at 64% baseline capacity. Automated failover routing verified across all availability zones with zero packet loss.</p>
+        </div>
+        <div class="flex-col">
+            <h3 style="margin-top:0; color:#10b981;">North America (US-East)</h3>
+            <p>High-density database replicas synchronized with sub-15ms replication lag. Storage IOPS scaled dynamically during peak traffic windows.</p>
+        </div>
+    </div>
+
+    <h2>Core Subsystem Architecture (CSS Grid)</h2>
+    <div class="grid-showcase avoid-break">
+        <div class="grid-item">
+            <strong>Ingestion Pipeline</strong>
+            <p style="margin:6px 0 0 0; font-size:8.5pt; color:#475569;">Handles 45,000 concurrent webhook events per second via async workers.</p>
+        </div>
+        <div class="grid-item">
+            <strong>PDF Rendering Engine</strong>
+            <p style="margin:6px 0 0 0; font-size:8.5pt; color:#475569;">Headless HTML-to-PDF conversion using Pango and Cairo graphics libraries.</p>
+        </div>
+        <div class="grid-item">
+            <strong>Edge Caching Layer</strong>
+            <p style="margin:6px 0 0 0; font-size:8.5pt; color:#475569;">Distributes static assets globally with a 96.4% cache-hit ratio.</p>
+        </div>
+    </div>
+
+    <!-- PAGE 3+: MULTI-PAGE DATA TABLE -->
+    <div class="page-break"></div>
+    <h1>2. Detailed Node Telemetry</h1>
