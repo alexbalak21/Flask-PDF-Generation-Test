@@ -1,33 +1,45 @@
-from flask import Flask, Response
+from flask import Flask, Response, render_template, request
+import weasyprint
 
 app = Flask(__name__)
 
 @app.route("/")
-def hello_world():
+def index():
     return """
-    <h1>Flask runs on the Server</h1>
-    <p><a href="/test-pdf">Click here to test WeasyPrint PDF generation</a></p>
+    <h2>WeasyPrint Complex PDF Generator</h2>
+    <ul>
+        <li><a href="/preview" target="_blank">Preview Raw HTML in Browser</a></li>
+        <li><a href="/generate-pdf" target="_blank">Generate &amp; View Multi-Page PDF</a></li>
+        <li><a href="/download-pdf">Download PDF File</a></li>
+    </ul>
     """
 
-@app.route("/test-pdf")
-def test_pdf():
-    try:
-        import weasyprint
-        
-        # Render a simple HTML string to PDF bytes in memory
-        html_content = "<h1>Success!</h1><p>WeasyPrint is installed and working properly.</p>"
-        pdf_bytes = weasyprint.HTML(string=html_content).write_pdf()
-        
-        return Response(
-            pdf_bytes,
-            mimetype="application/pdf",
-            headers={"Content-Disposition": "inline; filename=test.pdf"}
-        )
-    except ImportError:
-        return "<h2>Error: WeasyPrint is NOT installed.</h2><p>Run <code>pip install weasyprint</code>.</p>", 500
-    except Exception as e:
-        # Catches missing OS-level dependencies (like Pango, Cairo, or GObject)
-        return f"<h2>Error: WeasyPrint is installed, but failed to run:</h2><pre>{e}</pre>", 500
+@app.route("/preview")
+def preview_html():
+    return render_template("pages.html")
+
+@app.route("/generate-pdf")
+def generate_pdf():
+    html_str = render_template("pages.html")
+    # base_url ensures WeasyPrint can resolve relative paths for local CSS/images
+    pdf_bytes = weasyprint.HTML(string=html_str, base_url=request.host_url).write_pdf()
+    
+    return Response(
+        pdf_bytes,
+        mimetype="application/pdf",
+        headers={"Content-Disposition": "inline; filename=complex_report.pdf"}
+    )
+
+@app.route("/download-pdf")
+def download_pdf():
+    html_str = render_template("pages.html")
+    pdf_bytes = weasyprint.HTML(string=html_str, base_url=request.host_url).write_pdf()
+    
+    return Response(
+        pdf_bytes,
+        mimetype="application/pdf",
+        headers={"Content-Disposition": "attachment; filename=complex_report.pdf"}
+    )
 
 if __name__ == "__main__":
     app.run(debug=True)
