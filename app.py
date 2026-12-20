@@ -1,7 +1,12 @@
-from flask import Flask, Response, render_template, request
+import os
+from flask import Flask, Response, render_template, request, send_file
 import weasyprint
 
 app = Flask(__name__)
+
+# Define the output folder relative to your app's root directory
+PDF_FOLDER = os.path.join(app.root_path, "pdfs")
+os.makedirs(PDF_FOLDER, exist_ok=True)  # Creates the /pdfs folder if it doesn't exist
 
 @app.route("/")
 def index():
@@ -21,7 +26,6 @@ def preview_html():
 @app.route("/generate-pdf")
 def generate_pdf():
     html_str = render_template("pages.html")
-    # base_url ensures WeasyPrint can resolve relative paths for local CSS/images
     pdf_bytes = weasyprint.HTML(string=html_str, base_url=request.host_url).write_pdf()
     
     return Response(
@@ -33,12 +37,18 @@ def generate_pdf():
 @app.route("/download-pdf")
 def download_pdf():
     html_str = render_template("pages.html")
-    pdf_bytes = weasyprint.HTML(string=html_str, base_url=request.host_url).write_pdf()
+    filename = "complex_report.pdf"
+    file_path = os.path.join(PDF_FOLDER, filename)
     
-    return Response(
-        pdf_bytes,
+    # Passing a file path to write_pdf() saves it directly to disk
+    weasyprint.HTML(string=html_str, base_url=request.host_url).write_pdf(file_path)
+    
+    # Serve the newly saved file as a downloadable attachment
+    return send_file(
+        file_path,
         mimetype="application/pdf",
-        headers={"Content-Disposition": "attachment; filename=complex_report.pdf"}
+        as_attachment=True,
+        download_name=filename
     )
 
 if __name__ == "__main__":
